@@ -1,4 +1,5 @@
 # CRISHA — WEEKLY TASK TRACKER
+# GOODLUCK sabi ng leader nyong si dwight ramos
 
 **Role:** Papers, Flowcharts, Diagrams, & Presentation Slides  
 **Project:** School Queuing System (6-Week Task Planner)  
