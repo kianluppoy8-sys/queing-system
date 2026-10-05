@@ -1,4 +1,4 @@
-# ASHLEY — WEEKLY CODING TASK TRACKER GOODLUCK -POGING LEADER
+# ASHLEY — WEEKLY CODING TASK TRACKER | GOODLUCK - POGING LEADER
 
 **Role:** Basic Backend Concepts (C++ Arrays, Loops, & System Testing)  
 **Project:** School Queuing System (6-Week Task Planner)  
