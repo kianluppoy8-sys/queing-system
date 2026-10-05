@@ -1,5 +1,5 @@
 # ASHLEY — WEEKLY CODING TASK TRACKER 
-GOODLUCK sabi ng leader nyong si dwight ramos
+# GOODLUCK sabi ng leader nyong si dwight ramos
 
 **Role:** Basic Backend Concepts (C++ Arrays, Loops, & System Testing)  
 **Project:** School Queuing System (6-Week Task Planner)  
