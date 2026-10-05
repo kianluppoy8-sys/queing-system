@@ -1,4 +1,5 @@
 # RAVEN — WEEKLY CODING TASK TRACKER
+# GOODLUCK sabi ng leader nyong si dwight ramos
 
 **Role:** Student Panel Frontend (Basic HTML & Basic CSS)  
 **Project:** School Queuing System (6-Week Task Planner)  
