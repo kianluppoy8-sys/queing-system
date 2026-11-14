@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Final Student Panel</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      text-align: center;
+      margin: 0;
+      padding: 40px 16px;
+      min-height: 100vh;
+      background: linear-gradient(160deg, #e8f0fb 0%, #f7f9fc 60%, #e6f4ea 100%);
+    }
+​
+    h2 {
+      color: #004488;
+      font-size: 32px;
+      letter-spacing: 1px;
+      margin: 0 0 24px;
+    }
+​
+    button {
+      color: white;
+      padding: 12px 26px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      margin: 5px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18)
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+​
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
+    }
+​
+    button:active {
+      transform: translateY(0);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+​
+    .btn-docs {
+      background-color: #2563eb;
+    }
+​
+    .btn-docs:hover {
+      background-color: #1d4ed8;
+    }
+​
+    .btn-fees {
+      background-color: #16a34a;
+    }
+​    .btn-fees:hover {
+      background-color: #15803d;
+    }
+​
+    .ticket {
+      width: 90%;
+      max-width: 320px;
+      margin: 40px auto;
+      padding: 32px 20px;
+      border: 2px dashed #004488;
+      border-radius: 14px;
+      background-color: white;
+      box-shadow: 0 10px 28px rgba(0, 40, 90, 0.15);
+    }
+​
+    .ticket > div:first-child {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: #6b7280;
+    }
+​
+    .ticket-number {
+      font-size: 72px;
+      font-weight: bold;
+      color: #004488;
+      margin: 14px 0;
+      letter-spacing: 4px;
+    }
+​
+    .ticket-note {
+      font-size: 20px;
+      color: #555;
+      margin: 6px 0;
+    }
+​
+    #ticketInfo:not(:empty) {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 999px;
+      background-color: #eef2f7;
+    }
+  </style>
+</head>
+​
+<body>
+  <h2>STUDENT PANEL</h2>
+​
+  <button class="btn-docs" onclick="getDocumentsTicket()">Documents</button>
+  <button class="btn-fees" onclick="getTuitionTicket()">Tuition / Fees</button>
+​
+  <div class="ticket" id="ticketCard">
+    <div>Your Ticket Number</div>
+    <div class="ticket-number" id="ticketDisplay">---</div>
+    <div class="ticket-note" id="ticketInfo"></div>
+    <div class="ticket-note">Please wait for your number to be called</div>
+  </div>
+​
+  <script>
+    function getDocumentsTicket() {
+      document.getElementById("ticketDisplay").innerHTML = "D001";
+      document.getElementById("ticketInfo").innerHTML = "Documents";
+    }
+
+    function getTuitionTicket() {
+      document.getElementById("ticketDisplay").innerHTML = "F001";
+      document.getElementById("ticketInfo").innerHTML = "Tuition / Fees";
+    }
+  </script>
+</body>
+</html>
