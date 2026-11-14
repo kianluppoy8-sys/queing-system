@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Student Panel</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+​
+    h2 {
+      color: #004488;
+    }
+​
+    button {
+      color: white;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+​
+    .btn-docs {
+      background-color: #2563eb;
+    }
+​
+    .btn-fees {
+      background-color: #16a34a;
+    }
+​
+    .ticket {
+      width: 300px;
+      margin: 40px auto;
+      padding: 30px 20px;
+      border: 2px dashed #004488;
+      background-color: white;
+    }
+​
+    .ticket-number {
+      font-size: 64px;
+      font-weight: bold;
+      color: #004488;
+      margin: 10px 0;
+    }
+​
+    .ticket-note {
+      font-size: 14px;
+      color: #555;
+    }
+  </style>
+</head>
+<body>
+  <h2>Student Panel</h2>
+  <button class="btn-docs" onclick="getDocumentsTicket()">Documents</button>
+  <button class="btn-fees" onclick="getTuitionTicket()">Tuition / Fees</button>
+​
+  <div class="ticket">
+    <div>Your Ticket Number</div>
+    <div class="ticket-number" id="ticketDisplay">---</div>
+    <div class="ticket-note">Please wait for your number to be called</div>
+  </div>
+​
+  <script>
+    function getDocumentsTicket() {
+      document.getElementById("ticketDisplay").innerHTML = "D001";
+    }
+​
+    function getTuitionTicket() {
+      document.getElementById("ticketDisplay").innerHTML = "F001";
+    }
+  </script>
+</body>
+</html>
