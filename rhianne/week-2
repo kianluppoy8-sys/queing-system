@@ -1,0 +1,28 @@
+#include <iostream>
+using namespace std;
+
+int main() {
+    int choice;
+
+    cout << "===== SERVICE MENU =====" << endl;
+    cout << "1: Documents" << endl;
+    cout << "2: Tuition / Fees" << endl;
+    cout << "========================" << endl;
+
+    cout << "Enter your choice: ";
+    cin >> choice;
+
+    switch (choice) {
+        case 1:
+            cout << "You selected Documents (Registrar)." << endl;
+            break;
+        case 2:
+            cout << "You selected Tuition / Fees (Cashier)." << endl;
+            break;
+        default:
+            cout << "Invalid choice. Please enter 1 or 2 only." << endl;
+            break;
+    }
+
+    return 0;
+}
