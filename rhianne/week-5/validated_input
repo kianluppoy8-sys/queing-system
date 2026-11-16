@@ -1,0 +1,27 @@
+#include <iostream>
+using namespace std;
+
+int main() {
+    int choice;
+
+    cout << "===== SERVICE MENU =====" << endl;
+    cout << "1: Documents" << endl;
+    cout << "2: Tuition / Other Fees" << endl;
+    cout << "========================" << endl;
+
+    cout << "Enter your choice (1 or 2): ";
+    cin >> choice;
+
+    while (choice != 1 && choice != 2) {
+        cout << "Invalid input, try again: ";
+        cin >> choice;
+    }
+
+    if (choice == 1) {
+        cout << "Documents" << endl;
+    } else {
+        cout << "Tuition / Other Fees" << endl;
+    }
+
+    return 0;
+}
