@@ -1,0 +1,38 @@
+#include <iostream>
+#include <iomanip>
+using namespace std;
+
+int main() {
+    int choice;
+    int dcount = 0;
+    int fcount = 0;
+
+    while (true) {
+        cout << "\n===== SERVICE MENU =====" << endl;
+        cout << "1: Documents" << endl;
+        cout << "2: Tuition / Fees" << endl;
+        cout << "========================" << endl;
+        cout << "Enter your choice: ";
+        cin >> choice;
+
+        switch (choice) {
+            case 1:
+                dcount++;
+                cout << "You selected Documents (Registrar)." << endl;
+                cout << "Your queue number / Generated Ticket: D" << setw(3) << setfill('0') << dcount << endl;
+                break;
+
+            case 2:
+                fcount++;
+                cout << "You selected Tuition / Fees (Cashier)." << endl;
+                cout << "Your queue number / Generated Ticket: F" << setw(3) << setfill('0') << fcount << endl;
+                break;
+
+            default:
+                cout << "Invalid choice. Please enter 1 or 2 only." << endl;
+                break;
+        }
+    }
+
+    return 0;
+}
