@@ -1,0 +1,17 @@
+#include <iostream>
+using namespace std;
+
+void addstudent(int type) {
+    if (type == 1) {
+        cout << "Your queue number / Generated Ticket: D001" << endl;
+    } else if (type == 2) {
+        cout << "Your queue number / Generated Ticket: F001" << endl;
+    }
+}
+
+int main() {
+    addstudent(1);
+    addstudent(2);
+
+    return 0;
+}
