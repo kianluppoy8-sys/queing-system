@@ -1,0 +1,42 @@
+#include <iostream>
+using namespace std;
+
+int main() {
+    int choice;   // stores the number the user types
+
+    // cout: displays the menu on the screen
+    cout << "===== SERVICE MENU =====" << endl;
+    cout << "1: Documents" << endl;
+    cout << "2: Tuition / Fees" << endl;
+    cout << "========================" << endl;
+
+    // cout: asks the user for input
+    cout << "Enter your choice (1 or 2): ";
+
+    // cin: reads the user's input and stores it in choice
+    cin >> choice;
+
+    // while loop: keeps asking until the input is 1 or 2
+    while (choice != 1 && choice != 2) {
+        cout << "Invalid input, try again: ";
+        cin >> choice;
+    }
+
+    // ay ganyan ba
+
+    // switch: checks the value of choice and runs the matching case
+    switch (choice) {
+        case 1:
+            cout << "You selected Documents (Registrar)." << endl;
+            break;   // stops here so it doesn't fall through to case 2
+        case 2:
+            cout << "You selected Tuition / Fees (Cashier)." << endl;
+            break;
+        default:
+            // runs only if no case matches (a safety net)
+            cout << "Invalid choice." << endl;
+            break;
+    }
+    // ok nayan boi
+    return 0;
+}
