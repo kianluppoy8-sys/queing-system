@@ -5,6 +5,9 @@ Two separate console programs for the School Queuing System.
 See **[flow.md](flow.md)** for a full explanation of how the two programs
 share the queue and how FIFO calling works.
 
+System documentation with screenshots:
+**[School_Queuing_System_CLI_Documentation_with_Code.docx](../documentation/School_Queuing_System_CLI_Documentation.docx)**
+
 ## Build
 
 ```bat
