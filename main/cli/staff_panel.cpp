@@ -5,9 +5,11 @@
 //  It shares the queue with student_panel.exe through a simple
 //  text file called queue_data.txt.
 //
-//  Staff tasks:
-//    - Registrar panel for the DOCUMENTS queue
-//    - Cashier panel for the TUITION / FEES queue
+//  Staff tasks (four counters, each with its own queue):
+//    - SHS Registrar      (Documents)       SD001, SD002, ...
+//    - SHS Cashier        (Tuition / Fees)  SF001, SF002, ...
+//    - College Registrar  (Documents)       CD001, CD002, ...
+//    - College Cashier    (Tuition / Fees)  CF001, CF002, ...
 //    - Call the next student (FIFO)
 //    - Mark the current ticket as completed
 //    - Reset all queue data
@@ -26,27 +28,34 @@ using namespace std;
 
 // ---------- Constants ----------
 const int MAX_TICKETS = 100;
-const int DOCUMENTS = 0;
-const int FEES = 1;
+const int NUM_OFFICES = 4;
+const int SHS_REGISTRAR = 0;
+const int SHS_CASHIER = 1;
+const int COLLEGE_REGISTRAR = 2;
+const int COLLEGE_CASHIER = 3;
 
 const string DATA_FILE = "queue_data.txt";
 
 // ---------- Shared queue data ----------
-string ticketId[2][MAX_TICKETS];
-string ticketStatus[2][MAX_TICKETS];
-int totalIssued[2] = {0, 0};
+string ticketId[NUM_OFFICES][MAX_TICKETS];
+string ticketStatus[NUM_OFFICES][MAX_TICKETS];
+int totalIssued[NUM_OFFICES] = {0, 0, 0, 0};
 
 // ---------- Display names ----------
-string officeName[2] = {"REGISTRAR", "CASHIER"};
-string categoryName[2] = {"DOCUMENTS", "TUITION / FEES"};
-string windowName[2] = {"Registrar - Window 1", "Cashier - Window 1"};
+string officeName[NUM_OFFICES] = {
+    "SHS REGISTRAR", "SHS CASHIER", "COLLEGE REGISTRAR", "COLLEGE CASHIER"};
+string categoryName[NUM_OFFICES] = {
+    "DOCUMENTS", "TUITION / FEES", "DOCUMENTS", "TUITION / FEES"};
+string ticketPrefix[NUM_OFFICES] = {"SD", "SF", "CD", "CF"};
+string windowName[NUM_OFFICES] = {
+    "SHS Registrar - Window 1", "SHS Cashier - Window 2",
+    "College Registrar - Window 3", "College Cashier - Window 4"};
 
-// ============================================================
+
 //  File handling  (shared with student_panel.cpp)
-// ============================================================
 
 void loadData() {
-    for (int office = 0; office < 2; office++) {
+    for (int office = 0; office < NUM_OFFICES; office++) {
         for (int i = 0; i < MAX_TICKETS; i++) {
             ticketId[office][i] = "";
             ticketStatus[office][i] = "";
@@ -62,15 +71,14 @@ void loadData() {
     string id;
     string status;
 
-    // Each line looks like:  D001 WAITING
+    // Each line looks like:  SD001 WAITING
+    // The first two letters tell which counter the ticket belongs to.
     while (file >> id >> status) {
         int office = -1;
 
-        if (id.length() > 0) {
-            if (id[0] == 'D') {
-                office = DOCUMENTS;
-            } else if (id[0] == 'F') {
-                office = FEES;
+        for (int o = 0; o < NUM_OFFICES; o++) {
+            if (id.substr(0, 2) == ticketPrefix[o]) {
+                office = o;
             }
         }
 
@@ -93,7 +101,7 @@ void saveData() {
         return;
     }
 
-    for (int office = 0; office < 2; office++) {
+    for (int office = 0; office < NUM_OFFICES; office++) {
         for (int i = 0; i < totalIssued[office]; i++) {
             file << ticketId[office][i] << " "
                  << ticketStatus[office][i] << "\n";
@@ -103,9 +111,9 @@ void saveData() {
     file.close();
 }
 
-// ============================================================
+
 //  Helper functions
-// ============================================================
+
 
 void printLine() {
     cout << "==============================================================\n";
@@ -177,9 +185,9 @@ int readNumber(string prompt, int low, int high) {
     return number;
 }
 
-// ============================================================
+
 //  Staff operations
-// ============================================================
+
 
 void showQueue(int office) {
     printTitle(officeName[office] + " - " + categoryName[office]);
@@ -290,7 +298,7 @@ void showFullQueue(int office) {
 
 // Clear every ticket and counter, then save the empty queue.
 void resetAllData() {
-    for (int office = 0; office < 2; office++) {
+    for (int office = 0; office < NUM_OFFICES; office++) {
         for (int i = 0; i < MAX_TICKETS; i++) {
             ticketId[office][i] = "";
             ticketStatus[office][i] = "";
@@ -301,9 +309,9 @@ void resetAllData() {
     saveData();
 }
 
-// ============================================================
+
 //  Staff menus
-// ============================================================
+
 
 void staffMenu(int office) {
     int choice;
@@ -340,6 +348,7 @@ int main() {
     int choice;
 
     cout << "\n\tSTAFF PANEL\n";
+    cout << "\tSHS and College each have a Registrar and a Cashier.\n";
     cout << "\tRegistrar handles DOCUMENTS.\n";
     cout << "\tCashier handles TUITION / FEES.\n";
 
@@ -348,7 +357,7 @@ int main() {
         cout << "\n";
         printTitle("STAFF PANEL - CHOOSE A COUNTER");
 
-        for (int office = 0; office < 2; office++) {
+        for (int office = 0; office < NUM_OFFICES; office++) {
             int current = servingIndex(office);
 
             cout << "  " << officeName[office] << " - "
@@ -364,22 +373,30 @@ int main() {
         }
 
         printLine();
-        cout << "  1. Registrar Panel (Documents)\n";
-        cout << "  2. Cashier Panel (Tuition / Fees)\n";
-        cout << "  3. Reset all queue data\n";
+        cout << "  1. SHS Registrar Panel      (Documents)\n";
+        cout << "  2. SHS Cashier Panel        (Tuition / Fees)\n";
+        cout << "  3. College Registrar Panel  (Documents)\n";
+        cout << "  4. College Cashier Panel    (Tuition / Fees)\n";
+        cout << "  5. Reset all queue data\n";
         cout << "  0. Exit\n";
 
-        choice = readNumber("  Choose: ", 0, 3);
+        choice = readNumber("  Choose: ", 0, 5);
 
         switch (choice) {
         case 1:
-            staffMenu(DOCUMENTS);
+            staffMenu(SHS_REGISTRAR);
             break;
         case 2:
-            staffMenu(FEES);
+            staffMenu(SHS_CASHIER);
             break;
-        case 3: {
-            cout << "\n  This clears every ticket in both queues.\n";
+        case 3:
+            staffMenu(COLLEGE_REGISTRAR);
+            break;
+        case 4:
+            staffMenu(COLLEGE_CASHIER);
+            break;
+        case 5: {
+            cout << "\n  This clears every ticket in all four queues.\n";
             int confirm = readNumber("  1 = Yes, 0 = No: ", 0, 1);
 
             if (confirm == 1) {

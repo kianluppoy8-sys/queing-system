@@ -26,9 +26,11 @@ exit /b 1
 :gcc
 echo.
 echo  Compiling CLI apps with g++ ...
-g++ -std=c++17 -O2 -Wall -Wextra -o student_panel.exe student_panel.cpp
+g++ -std=c++17 -O2 -Wall -Wextra -static -o student_panel.exe student_panel.cpp
 if errorlevel 1 goto failed
-g++ -std=c++17 -O2 -Wall -Wextra -o staff_panel.exe staff_panel.cpp
+g++ -std=c++17 -O2 -Wall -Wextra -static -o staff_panel.exe staff_panel.cpp
+if errorlevel 1 goto failed
+g++ -std=c++17 -O2 -Wall -Wextra -mwindows -static -o display_panel.exe display_panel.cpp -lgdiplus -ldwmapi
 goto check
 
 :clang
@@ -37,6 +39,8 @@ echo  Compiling CLI apps with clang++ ...
 clang++ -std=c++17 -O2 -Wall -Wextra -o student_panel.exe student_panel.cpp
 if errorlevel 1 goto failed
 clang++ -std=c++17 -O2 -Wall -Wextra -o staff_panel.exe staff_panel.cpp
+if errorlevel 1 goto failed
+clang++ -std=c++17 -O2 -Wall -Wextra -mwindows -o display_panel.exe display_panel.cpp -lgdiplus -ldwmapi
 goto check
 
 :msvc
@@ -45,6 +49,8 @@ echo  Compiling CLI apps with MSVC ...
 cl /std:c++17 /EHsc /O2 /Fe:student_panel.exe student_panel.cpp
 if errorlevel 1 goto failed
 cl /std:c++17 /EHsc /O2 /Fe:staff_panel.exe staff_panel.cpp
+if errorlevel 1 goto failed
+cl /std:c++17 /EHsc /O2 /Fe:display_panel.exe display_panel.cpp /link /SUBSYSTEM:WINDOWS user32.lib gdi32.lib gdiplus.lib dwmapi.lib
 goto check
 
 :failed
@@ -58,12 +64,14 @@ echo.
 echo  Build successful:
 echo      student_panel.exe
 echo      staff_panel.exe
+echo      display_panel.exe
 echo.
-echo  Run both in separate terminals in this folder:
+echo  Run each in its own terminal in this folder:
 echo      student_panel.exe
 echo      staff_panel.exe
+echo      display_panel.exe   (Now Serving GUI window, no input)
 echo.
-echo  They share queue_data.txt in this folder.
+echo  They all share queue_data.txt in this folder.
 echo.
 if /I not "%~1"=="nopause" pause
 endlocal

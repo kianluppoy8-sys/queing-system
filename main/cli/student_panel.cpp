@@ -5,10 +5,15 @@
 //  It shares the queue with staff_panel.exe through a simple
 //  text file called queue_data.txt.
 //
+//  Four counters, each with its own queue:
+//    SHS Registrar      (Documents)       -> SD001, SD002, ...
+//    SHS Cashier        (Tuition / Fees)  -> SF001, SF002, ...
+//    College Registrar  (Documents)       -> CD001, CD002, ...
+//    College Cashier    (Tuition / Fees)  -> CF001, CF002, ...
+//
 //  Student tasks:
-//    1. Take a DOCUMENTS ticket       -> D001, D002, ...
-//    2. Take a TUITION / FEES ticket  -> F001, F002, ...
-//    3. Check a ticket status
+//    1-4. Take a ticket for one of the four counters
+//    5.   Check a ticket status
 //
 //  Programming Fundamentals only:
 //    output, escape sequences, input, operators, strings,
@@ -24,22 +29,30 @@ using namespace std;
 
 // ---------- Constants ----------
 const int MAX_TICKETS = 100;
-const int DOCUMENTS = 0;
-const int FEES = 1;
+const int NUM_OFFICES = 4;
+const int SHS_REGISTRAR = 0;
+const int SHS_CASHIER = 1;
+const int COLLEGE_REGISTRAR = 2;
+const int COLLEGE_CASHIER = 3;
 
 const string DATA_FILE = "queue_data.txt";
 
 // ---------- Shared queue data ----------
-// Row 0 = Documents, Row 1 = Fees.
-string ticketId[2][MAX_TICKETS];
-string ticketStatus[2][MAX_TICKETS];
-int totalIssued[2] = {0, 0};
+// One row per counter (see the constants above).
+string ticketId[NUM_OFFICES][MAX_TICKETS];
+string ticketStatus[NUM_OFFICES][MAX_TICKETS];
+int totalIssued[NUM_OFFICES] = {0, 0, 0, 0};
 
 // ---------- Display names ----------
-string officeName[2] = {"REGISTRAR", "CASHIER"};
-string categoryName[2] = {"DOCUMENTS", "TUITION / FEES"};
-string ticketPrefix[2] = {"D", "F"};
-string windowName[2] = {"Registrar - Window 1", "Cashier - Window 1"};
+string officeName[NUM_OFFICES] = {
+    "SHS REGISTRAR", "SHS CASHIER", "COLLEGE REGISTRAR", "COLLEGE CASHIER"};
+string categoryName[NUM_OFFICES] = {
+    "SHS - DOCUMENTS", "SHS - TUITION / FEES",
+    "COLLEGE - DOCUMENTS", "COLLEGE - TUITION / FEES"};
+string ticketPrefix[NUM_OFFICES] = {"SD", "SF", "CD", "CF"};
+string windowName[NUM_OFFICES] = {
+    "SHS Registrar - Window 1", "SHS Cashier - Window 2",
+    "College Registrar - Window 3", "College Cashier - Window 4"};
 
 // ============================================================
 //  File handling  (shared by student_panel.cpp and staff_panel.cpp)
@@ -48,7 +61,7 @@ string windowName[2] = {"Registrar - Window 1", "Cashier - Window 1"};
 // Read every ticket from queue_data.txt into the arrays.
 void loadData() {
     // Start with empty arrays.
-    for (int office = 0; office < 2; office++) {
+    for (int office = 0; office < NUM_OFFICES; office++) {
         for (int i = 0; i < MAX_TICKETS; i++) {
             ticketId[office][i] = "";
             ticketStatus[office][i] = "";
@@ -64,15 +77,14 @@ void loadData() {
     string id;
     string status;
 
-    // Each line looks like:  D001 WAITING
+    // Each line looks like:  SD001 WAITING
+    // The first two letters tell which counter the ticket belongs to.
     while (file >> id >> status) {
         int office = -1;
 
-        if (id.length() > 0) {
-            if (id[0] == 'D') {
-                office = DOCUMENTS;
-            } else if (id[0] == 'F') {
-                office = FEES;
+        for (int o = 0; o < NUM_OFFICES; o++) {
+            if (id.substr(0, 2) == ticketPrefix[o]) {
+                office = o;
             }
         }
 
@@ -96,7 +108,7 @@ void saveData() {
         return;
     }
 
-    for (int office = 0; office < 2; office++) {
+    for (int office = 0; office < NUM_OFFICES; office++) {
         for (int i = 0; i < totalIssued[office]; i++) {
             file << ticketId[office][i] << " "
                  << ticketStatus[office][i] << "\n";
@@ -120,7 +132,7 @@ void printTitle(string title) {
     printLine();
 }
 
-// Build a ticket ID such as D001 or F012.
+// Build a ticket ID such as SD001 or CF012.
 string makeTicketId(int office, int number) {
     string digits = to_string(number);
 
@@ -131,7 +143,7 @@ string makeTicketId(int office, int number) {
     return ticketPrefix[office] + digits;
 }
 
-// Convert a string to uppercase, so d001 and D001 match.
+// Convert a string to uppercase, so sd001 and SD001 match.
 string toUpperCase(string text) {
     for (int i = 0; i < (int)text.length(); i++) {
         text[i] = toupper(text[i]);
@@ -234,13 +246,13 @@ void checkTicket() {
     string input;
 
     printTitle("CHECK TICKET STATUS");
-    cout << "Enter your ticket number (example D001): ";
+    cout << "Enter your ticket number (example SD001): ";
     getline(cin, input);
     input = toUpperCase(input);
 
     bool found = false;
 
-    for (int office = 0; office < 2 && found == false; office++) {
+    for (int office = 0; office < NUM_OFFICES && found == false; office++) {
         for (int i = 0; i < totalIssued[office]; i++) {
             if (ticketId[office][i] == input) {
                 found = true;
@@ -283,28 +295,42 @@ void checkTicket() {
 int main() {
     int choice;
 
+
+
     cout << "\n\tSTUDENT PANEL\n";
+    cout << "\tSHS and College each have a Registrar and a Cashier.\n";
     cout << "\tRegistrar handles DOCUMENTS.\n";
     cout << "\tCashier handles TUITION / FEES.\n";
 
     do {
         cout << "\n";
         printTitle("STUDENT KIOSK");
-        cout << "  1. Take DOCUMENTS ticket (Registrar)\n";
-        cout << "  2. Take TUITION / FEES ticket (Cashier)\n";
-        cout << "  3. Check my ticket status\n";
-        cout << "  0. Exit\n";
+        cout << "  SHS\n";
+        cout << "    1. DOCUMENTS ticket       (SHS Registrar)\n";
+        cout << "    2. TUITION / FEES ticket  (SHS Cashier)\n";
+        cout << "  COLLEGE\n";
+        cout << "    3. DOCUMENTS ticket       (College Registrar)\n";
+        cout << "    4. TUITION / FEES ticket  (College Cashier)\n";
+        cout << "  ------------------------------------------\n";
+        cout << "    5. Check my ticket status\n";
+        cout << "    0. Exit\n";
 
-        choice = readNumber("  Choose: ", 0, 3);
+        choice = readNumber("  Choose: ", 0, 5);
 
         switch (choice) {
         case 1:
-            takeTicket(DOCUMENTS);
+            takeTicket(SHS_REGISTRAR);
             break;
         case 2:
-            takeTicket(FEES);
+            takeTicket(SHS_CASHIER);
             break;
         case 3:
+            takeTicket(COLLEGE_REGISTRAR);
+            break;
+        case 4:
+            takeTicket(COLLEGE_CASHIER);
+            break;
+        case 5:
             checkTicket();
             break;
         case 0:

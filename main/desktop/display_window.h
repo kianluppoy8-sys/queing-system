@@ -5,6 +5,11 @@
 //  Public display window: who is being served right now
 // ============================================================
 
+// Header text at the top of the display. A program can change these
+// before the window is created.
+wstring gDisplayTitle = L"NOW SERVING";
+wstring gDisplaySubtitle = L"School Queuing System  \x2022  Live counter display";
+
 string lastDisplaySignature = "";
 int lastDisplayMinute = -1;
 
@@ -139,9 +144,9 @@ void drawDisplayCard(Graphics &g, RectF card, int office) {
 void paintDisplay(Graphics &g, int width, int height) {
     drawBackground(g, width, height);
 
-    drawText(g, L"NOW SERVING", L"Segoe UI", 40, FontStyleBold,
-             C_TEXT, RectF(40, 22, 600, 50));
-    drawText(g, L"School Queuing System  \x2022  Live counter display",
+    drawText(g, gDisplayTitle, L"Segoe UI", 40, FontStyleBold,
+             C_TEXT, RectF(40, 22, 760, 50));
+    drawText(g, gDisplaySubtitle,
              L"Segoe UI", 14, FontStyleRegular,
              C_MUTED, RectF(40, 72, 700, 24));
 

@@ -1,0 +1,1111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>School Queuing System — FIFO Presentation</title>
+<style>
+  :root{
+    --bg:#060b15;
+    --panel:#0e1830;
+    --card:rgba(148,163,184,.07);
+    --line:rgba(148,163,184,.18);
+    --text:#e9effc;
+    --muted:#93a4bf;
+    --cyan:#38bdf8;
+    --green:#34d399;
+    --amber:#fbbf24;
+    --rose:#fb7185;
+    --violet:#a78bfa;
+    --scale:1;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+    font-family:"Segoe UI",Arial,Helvetica,sans-serif}
+
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;
+    background:
+      radial-gradient(900px 600px at 8% 0%, rgba(56,189,248,.12), transparent 60%),
+      radial-gradient(800px 600px at 95% 100%, rgba(52,211,153,.10), transparent 60%),
+      radial-gradient(700px 500px at 60% 30%, rgba(167,139,250,.06), transparent 70%);
+  }
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+    background-image:linear-gradient(rgba(148,163,184,.05) 1px, transparent 1px),
+                     linear-gradient(90deg, rgba(148,163,184,.05) 1px, transparent 1px);
+    background-size:60px 60px;
+  }
+
+  #stage{
+    position:fixed;left:50%;top:50%;width:1600px;height:900px;
+    transform:translate(-50%,-50%) scale(var(--scale));
+    transform-origin:center center;
+  }
+
+  .slide{
+    position:absolute;inset:0;padding:66px 88px;
+    display:flex;flex-direction:column;
+    opacity:0;visibility:hidden;transform:translateX(64px);
+    transition:opacity .45s ease, transform .6s cubic-bezier(.22,1,.36,1), visibility .45s;
+  }
+  .slide.active{opacity:1;visibility:visible;transform:none}
+  .slide.prev{transform:translateX(-64px)}
+
+  .slide-head{display:flex;flex-direction:column;gap:10px;margin-bottom:30px}
+  .kicker{
+    font-size:14px;letter-spacing:3.5px;text-transform:uppercase;
+    color:var(--cyan);font-weight:700;
+  }
+  h1{font-size:70px;line-height:1.02;letter-spacing:-2.5px;font-weight:800}
+  h2{font-size:44px;line-height:1.1;letter-spacing:-1.2px;font-weight:800}
+  h3{font-size:21px;font-weight:700;letter-spacing:-.2px}
+  .lead{font-size:20px;line-height:1.55;color:var(--muted);max-width:1100px}
+  .small{font-size:14px;color:var(--muted)}
+  .accent{color:var(--cyan)}
+  .green{color:var(--green)}
+  .amber{color:var(--amber)}
+  .rose{color:var(--rose)}
+  .violet{color:var(--violet)}
+
+  .footer{
+    margin-top:auto;padding-top:20px;display:flex;justify-content:space-between;
+    align-items:center;font-size:13px;letter-spacing:.6px;color:#6f819d;
+    text-transform:uppercase;border-top:1px solid rgba(148,163,184,.12);
+  }
+
+  /* ---------- reusable ---------- */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+
+  .card{
+    background:linear-gradient(160deg, rgba(148,163,184,.10), rgba(148,163,184,.04));
+    border:1px solid var(--line);border-radius:18px;padding:24px 26px;
+    box-shadow:0 18px 50px rgba(0,0,0,.18);
+  }
+  .card.cyan{border-color:rgba(56,189,248,.38);box-shadow:0 0 0 1px rgba(56,189,248,.08) inset}
+  .card.green{border-color:rgba(52,211,153,.38)}
+  .card.amber{border-color:rgba(251,191,36,.38)}
+  .card.rose{border-color:rgba(251,113,133,.38)}
+
+  .badge{
+    width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
+    font-weight:800;font-size:15px;background:rgba(56,189,248,.16);color:var(--cyan);
+    border:1px solid rgba(56,189,248,.3);flex:none;
+  }
+  .badge.g{background:rgba(52,211,153,.14);color:var(--green);border-color:rgba(52,211,153,.3)}
+  .badge.a{background:rgba(251,191,36,.14);color:var(--amber);border-color:rgba(251,191,36,.3)}
+  .badge.r{background:rgba(251,113,133,.14);color:var(--rose);border-color:rgba(251,113,133,.3)}
+
+  .pill{
+    display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;
+    border:1px solid var(--line);background:rgba(148,163,184,.08);
+    font-size:14px;font-weight:600;color:#c7d4e8;
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+
+  .row{display:flex;align-items:center;gap:14px}
+  .stack{display:flex;flex-direction:column;gap:10px}
+
+  .note{
+    border-left:3px solid var(--cyan);padding:14px 20px;border-radius:0 12px 12px 0;
+    background:rgba(56,189,248,.08);color:#cfe4f8;font-size:16px;line-height:1.5;
+  }
+
+  /* ---------- entrance animation ---------- */
+  [data-anim]{opacity:0;transform:translateY(18px);
+    transition:opacity .6s ease, transform .6s cubic-bezier(.22,1,.36,1)}
+  .slide.active [data-anim]{opacity:1;transform:none;
+    transition-delay:calc(var(--d,0) * 1ms)}
+
+  /* ---------- title slide ---------- */
+  .title-wrap{justify-content:center;height:100%;position:relative}
+  .brand{display:flex;align-items:center;gap:14px;margin-bottom:26px}
+  .brand-mark{
+    width:46px;height:46px;border-radius:13px;display:grid;place-items:center;
+    background:linear-gradient(140deg,var(--cyan),#2563eb);color:#04101f;
+    font-weight:900;font-size:22px;box-shadow:0 0 34px rgba(56,189,248,.35)
+  }
+  .brand-name{font-size:15px;letter-spacing:4px;font-weight:700;color:#bfd4ef}
+  .title-h1{font-size:64px;max-width:1040px}
+  .title-sub{font-size:22px;color:var(--muted);max-width:900px;margin-top:22px;line-height:1.55}
+  .title-meta{display:flex;gap:12px;margin-top:36px;flex-wrap:wrap}
+  .ticket-rain{position:absolute;right:10px;top:40px;width:420px;height:680px;pointer-events:none}
+  .ticket-rain .ticket{
+    position:absolute;padding:16px 22px;border-radius:14px;
+    border:1px solid rgba(56,189,248,.35);
+    background:linear-gradient(150deg, rgba(56,189,248,.20), rgba(56,189,248,.05));
+    color:#dff3ff;font-weight:800;letter-spacing:1.5px;font-size:20px;
+    box-shadow:0 14px 40px rgba(0,0,0,.3);
+    animation:floaty 7s ease-in-out infinite;
+  }
+  .ticket-rain .ticket:nth-child(2){left:120px;top:120px;animation-delay:-1.4s;
+    border-color:rgba(52,211,153,.35);background:linear-gradient(150deg, rgba(52,211,153,.18), rgba(52,211,153,.04));color:#d9ffef}
+  .ticket-rain .ticket:nth-child(3){left:20px;top:260px;animation-delay:-2.8s;
+    border-color:rgba(251,191,36,.35);background:linear-gradient(150deg, rgba(251,191,36,.16), rgba(251,191,36,.04));color:#fff3d0}
+  .ticket-rain .ticket:nth-child(4){left:160px;top:400px;animation-delay:-4.2s;
+    border-color:rgba(167,139,250,.35);background:linear-gradient(150deg, rgba(167,139,250,.16), rgba(167,139,250,.04));color:#eee6ff}
+  .ticket-rain .ticket:nth-child(5){left:60px;top:540px;animation-delay:-5.6s;
+    border-color:rgba(251,113,133,.30);background:linear-gradient(150deg, rgba(251,113,133,.14), rgba(251,113,133,.03));color:#ffe3e8}
+  @keyframes floaty{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-18px) rotate(2deg)}}
+
+  /* ---------- agenda ---------- */
+  .agenda{display:grid;grid-template-columns:1fr 1fr;gap:18px 40px;margin-top:6px}
+  .agenda-item{display:flex;gap:18px;align-items:flex-start;padding:16px 0;
+    border-bottom:1px solid rgba(148,163,184,.12)}
+  .agenda-num{font-size:15px;font-weight:800;color:var(--cyan);width:30px;flex:none;padding-top:2px}
+  .agenda-item h3{font-size:19px}
+  .agenda-item p{font-size:14.5px;color:var(--muted);margin-top:4px;line-height:1.45}
+
+  /* ---------- purpose ---------- */
+  .purpose-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:8px}
+  .purpose-card{padding:22px 20px}
+  .purpose-card h3{font-size:17px;margin:14px 0 7px}
+  .purpose-card p{font-size:14px;line-height:1.5;color:var(--muted)}
+
+  /* ---------- benefits ---------- */
+  .benefit{display:flex;flex-direction:column;gap:12px;padding:24px 22px;min-height:250px}
+  .benefit h3{font-size:19px}
+  .benefit p{font-size:14.5px;line-height:1.55;color:var(--muted)}
+  .benefit .metric{font-size:30px;font-weight:800;color:var(--green);letter-spacing:-1px}
+
+  /* ---------- FIFO conveyor ---------- */
+  .fifo-def{display:flex;align-items:center;gap:18px;margin-top:4px}
+  .fifo-def .word{font-size:40px;font-weight:800;letter-spacing:-1px}
+  .belt-wrap{position:relative;margin-top:26px;height:190px;border-radius:18px;
+    border:1px solid var(--line);background:rgba(3,8,18,.55);overflow:hidden}
+  .belt-wrap::before{content:"";position:absolute;left:0;right:0;bottom:26px;height:4px;
+    background:linear-gradient(90deg,transparent,rgba(56,189,248,.4),transparent)}
+  .belt{position:absolute;top:44px;left:0;display:flex;gap:18px;width:max-content;
+    animation:beltmove 22s linear infinite}
+  .belt .tk{
+    width:136px;height:78px;border-radius:14px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:3px;
+    border:1px solid rgba(56,189,248,.35);background:linear-gradient(150deg, rgba(56,189,248,.22), rgba(56,189,248,.05));
+    font-weight:800;font-size:22px;letter-spacing:1.2px;color:#e2f6ff;
+  }
+  .belt .tk small{font-size:10px;letter-spacing:1.5px;font-weight:700;color:#8fb7d6}
+  .belt .tk.serving{border-color:rgba(52,211,153,.65);background:linear-gradient(150deg, rgba(52,211,153,.28), rgba(52,211,153,.06));color:#dcfff2}
+  @keyframes beltmove{to{transform:translateX(-50%)}}
+  .front-label,.rear-label{position:absolute;top:12px;font-size:11px;letter-spacing:2.5px;
+    font-weight:800;color:#7f93b0;text-transform:uppercase}
+  .front-label{left:18px}
+  .rear-label{right:18px}
+  .window-gate{position:absolute;left:12px;top:32px;width:7px;height:120px;border-radius:4px;
+    background:linear-gradient(180deg,var(--green),rgba(52,211,153,.15));box-shadow:0 0 20px rgba(52,211,153,.5)}
+  .fifo-rules{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}
+  .rule{display:flex;gap:12px;align-items:flex-start;font-size:14.5px;color:#c7d4e8;line-height:1.45}
+  .rule b{color:var(--text)}
+
+  /* ---------- interactive demo ---------- */
+  .demo{display:grid;grid-template-columns:420px 1fr;gap:30px;flex:1;min-height:0}
+  .demo-left{display:flex;flex-direction:column;gap:18px}
+  .now-serving{padding:22px;border-radius:18px;border:1px solid rgba(52,211,153,.4);
+    background:linear-gradient(150deg, rgba(52,211,153,.14), rgba(52,211,153,.03))}
+  .now-serving .label{font-size:11px;letter-spacing:2.5px;color:#8fe0c2;font-weight:800}
+  .now-serving .value{font-size:48px;font-weight:800;letter-spacing:2px;color:#dffff2;margin-top:6px;line-height:1}
+  .demo-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btn{
+    appearance:none;border:1px solid var(--line);background:rgba(148,163,184,.09);
+    color:var(--text);border-radius:12px;padding:13px 12px;font-size:14px;font-weight:700;
+    cursor:pointer;transition:.18s;font-family:inherit;
+  }
+  .btn:hover{background:rgba(56,189,248,.16);border-color:rgba(56,189,248,.45);transform:translateY(-1px)}
+  .btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+  .btn.primary{background:rgba(56,189,248,.2);border-color:rgba(56,189,248,.5);color:#dff4ff}
+  .btn.ok{background:rgba(52,211,153,.18);border-color:rgba(52,211,153,.45);color:#ddfff2}
+  .btn.warn{background:rgba(251,191,36,.14);border-color:rgba(251,191,36,.4);color:#fff4d4}
+  .btn.ghost{background:transparent;color:#9fb2cc}
+  .demo-log{font-size:13px;color:#9fb2cc;min-height:38px;line-height:1.5;
+    background:rgba(3,8,18,.5);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .demo-log b{color:var(--text)}
+  .demo-table{display:flex;flex-direction:column;gap:8px}
+  .slot{display:grid;grid-template-columns:56px 170px 1fr;align-items:center;gap:14px;
+    padding:12px 16px;border-radius:12px;border:1px solid rgba(148,163,184,.14);
+    background:rgba(148,163,184,.04);font-size:16px;transition:.25s}
+  .slot .idx{font-size:12px;color:#7f93b0;letter-spacing:1px;font-weight:700}
+  .slot .tid{font-weight:800;letter-spacing:1.5px;color:#d7e6fa}
+  .slot .st{font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}
+  .slot.empty .tid{color:#44536b;font-weight:600}
+  .slot.waiting{border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.06)}
+  .slot.waiting .st{color:var(--amber)}
+  .slot.serving{border-color:rgba(52,211,153,.5);background:rgba(52,211,153,.09);
+    box-shadow:0 0 24px rgba(52,211,153,.12)}
+  .slot.serving .st{color:var(--green)}
+  .slot.completed{border-color:rgba(148,163,184,.12);opacity:.55}
+  .slot.completed .st{color:#7f93b0}
+  .front-tag{font-size:10px;padding:3px 8px;border-radius:999px;background:rgba(56,189,248,.16);
+    color:var(--cyan);font-weight:800;letter-spacing:1px;margin-left:8px}
+
+  /* ---------- chevron flow ---------- */
+  .chevrons{display:flex;align-items:stretch;gap:10px;margin-top:10px}
+  .chev{
+    flex:1;position:relative;padding:24px 18px 24px 30px;min-height:170px;
+    background:linear-gradient(160deg, rgba(148,163,184,.10), rgba(148,163,184,.03));
+    border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;gap:8px;
+  }
+  .chev:after{content:"";position:absolute;right:-11px;top:50%;width:20px;height:20px;
+    border-top:1px solid var(--line);border-right:1px solid var(--line);
+    transform:translateY(-50%) rotate(45deg);background:#0b1424;z-index:2}
+  .chev:last-child:after{display:none}
+  .chev .n{font-size:11px;letter-spacing:2px;font-weight:800;color:var(--cyan)}
+  .chev h3{font-size:17px;line-height:1.25}
+  .chev p{font-size:13px;line-height:1.45;color:var(--muted)}
+  .chev.hot{border-color:rgba(52,211,153,.45);background:linear-gradient(160deg, rgba(52,211,153,.12), rgba(52,211,153,.03))}
+  .chev.hot .n{color:var(--green)}
+  .branch{margin-top:26px;display:flex;gap:16px;align-items:center}
+  .branch .line{height:1px;flex:1;background:linear-gradient(90deg,rgba(148,163,184,.4),transparent)}
+
+  /* ---------- lifecycle svg ---------- */
+  .flow-wrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+  .flow-wrap svg{width:100%;height:100%;max-height:600px}
+  .fnode rect,.fnode polygon{fill:#101c32;stroke:rgba(148,163,184,.35);stroke-width:1.6}
+  .fnode .lbl{fill:#e6eefc;font-size:17px;font-weight:700}
+  .fnode .sub{fill:#8fa2bd;font-size:12px;letter-spacing:1.2px;font-weight:700}
+  .fnode.start rect{fill:rgba(56,189,248,.16);stroke:rgba(56,189,248,.55)}
+  .fnode.queue rect{fill:rgba(251,191,36,.10);stroke:rgba(251,191,36,.5)}
+  .fnode.serving rect{fill:rgba(52,211,153,.14);stroke:rgba(52,211,153,.55)}
+  .fnode.done rect{fill:rgba(167,139,250,.12);stroke:rgba(167,139,250,.5)}
+  .fedge{fill:none;stroke:rgba(148,163,184,.4);stroke-width:2;marker-end:url(#arrow)}
+  .fedge.dash{stroke-dasharray:7 7}
+  .YesNo{fill:#93a4bf;font-size:13px;font-weight:700;letter-spacing:1px}
+
+  /* ---------- architecture ---------- */
+  .arch2 .arch-card{min-height:0;padding:20px 22px;gap:8px}
+  .arch2 .arch-card ul{gap:6px;margin-top:0}
+  .arch2 .arch-card li{font-size:12.5px}
+  .arch2 .arch-card h3{font-size:17px}
+  .arch2 .arch-card .small{font-size:12px}
+  .arch2{grid-template-columns:1fr 1fr;gap:20px 26px}
+
+  .arch{display:grid;grid-template-columns:1fr 120px 1fr;gap:0;align-items:center;margin-top:8px}
+  .arch-card{padding:26px;min-height:330px;display:flex;flex-direction:column;gap:12px}
+  .arch-card h3{font-size:20px}
+  .arch-card ul{list-style:none;display:flex;flex-direction:column;gap:9px;margin-top:4px}
+  .arch-card li{font-size:14px;color:#c1cfe4;display:flex;gap:9px;align-items:flex-start}
+  .arch-card li:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--cyan);margin-top:7px;flex:none}
+  .arch-mid{display:flex;flex-direction:column;align-items:center;gap:8px;color:#7f93b0;font-size:11px;letter-spacing:1.5px}
+  .arch-arrow{width:100%;height:26px;position:relative}
+  .arch-arrow:before{content:"";position:absolute;top:12px;left:8%;right:8%;height:2px;
+    background:repeating-linear-gradient(90deg,rgba(56,189,248,.6) 0 8px,transparent 8px 16px)}
+  .arch-arrow:after{content:"";position:absolute;top:6px;right:7%;border:7px solid transparent;
+    border-left-color:rgba(56,189,248,.7)}
+  .file-card{border-color:rgba(251,191,36,.35);background:linear-gradient(160deg, rgba(251,191,36,.10), rgba(251,191,36,.02))}
+  .file-lines{font-family:Consolas,"Courier New",monospace;font-size:12.5px;color:#c8d6ea;
+    background:rgba(3,8,18,.6);border:1px solid rgba(148,163,184,.15);border-radius:10px;
+    padding:12px 14px;line-height:1.7;margin-top:2px}
+
+  /* ---------- code cards ---------- */
+  .code-card{display:flex;flex-direction:column;gap:10px;padding:20px;min-height:330px}
+  .code-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .code-head .fn{font-family:Consolas,monospace;font-size:15px;font-weight:700;color:#dff1ff}
+  .code-tag{font-size:10px;letter-spacing:1.5px;font-weight:800;padding:4px 9px;border-radius:999px}
+  pre{font-family:Consolas,"Courier New",monospace;font-size:13.5px;line-height:1.62;
+    background:rgba(2,6,14,.72);border:1px solid rgba(148,163,184,.14);border-radius:11px;
+    padding:14px 16px;overflow:hidden;white-space:pre-wrap;color:#d7e4f5}
+  .kw{color:#7dd3fc}.str{color:#fbbf24}.num{color:#fda4af}.cm{color:#6f829c;font-style:italic}
+  .code-note{font-size:12.5px;color:var(--muted);line-height:1.45}
+
+  /* ---------- arrays ---------- */
+  .array-wrap{display:grid;grid-template-columns:1fr 1.15fr;gap:34px;flex:1;align-items:center}
+  .array-table{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .array-row{display:grid;grid-template-columns:150px repeat(6,1fr);border-bottom:1px solid rgba(148,163,184,.12)}
+  .array-row:last-child{border-bottom:none}
+  .array-row .cell{padding:13px 8px;text-align:center;font-size:13px;border-right:1px solid rgba(148,163,184,.10)}
+  .array-row .cell:last-child{border-right:none}
+  .array-row .head{font-size:10px;letter-spacing:1.2px;color:#7f93b0;font-weight:800;background:rgba(148,163,184,.06)}
+  .array-row .rowlabel{text-align:left;padding-left:16px;font-weight:800;font-size:12px;
+    letter-spacing:1.2px;color:#c7d4e8;background:rgba(148,163,184,.04)}
+  .cell .tk{font-weight:800;letter-spacing:1.2px;color:#e2edfb}
+  .cell .st{display:block;font-size:9px;letter-spacing:1px;margin-top:3px;font-weight:800}
+  .cell.w{background:rgba(251,191,36,.07)}.cell.w .st{color:var(--amber)}
+  .cell.s{background:rgba(52,211,153,.10)}.cell.s .st{color:var(--green)}
+  .cell.c{opacity:.5}.cell.c .st{color:#8193ad}
+  .cell.empty .tk{color:#3e4c62}
+  .ptr{display:flex;gap:12px;margin-top:14px;font-size:11px;letter-spacing:1px;font-weight:800}
+  .ptr span{padding:5px 10px;border-radius:8px;background:rgba(56,189,248,.12);color:var(--cyan)}
+  .ptr span.r{background:rgba(251,191,36,.12);color:var(--amber)}
+
+  /* ---------- Q&A ---------- */
+  .qa-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:26px}
+  .qa-q{cursor:pointer;text-align:left;padding:24px 22px;min-height:150px;
+    display:flex;flex-direction:column;justify-content:space-between;transition:.2s}
+  .qa-q:hover{transform:translateY(-5px);border-color:rgba(56,189,248,.5)}
+  .qa-q .qmark{font-size:34px;font-weight:800;color:rgba(56,189,248,.55);line-height:1}
+  .qa-q h3{font-size:18px;line-height:1.3}
+  .qa-q p{font-size:12px;color:var(--muted);margin-top:8px}
+
+
+  /* ---------- motion ---------- */
+  .slide.active .chev{animation:chevIn .55s cubic-bezier(.22,1,.36,1) both;
+    animation-delay:calc(var(--i) * 110ms + 260ms)}
+  @keyframes chevIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+  .fnode{opacity:.2}
+  .slide.active .fnode{animation:nodeIn .55s ease forwards;
+    animation-delay:calc(var(--i) * 160ms + 250ms)}
+  @keyframes nodeIn{to{opacity:1}}
+  .fedge{stroke-dasharray:8 8;animation:dashmove 1.2s linear infinite}
+  @keyframes dashmove{to{stroke-dashoffset:-32}}
+
+
+  .slide.active .chev{animation:chevIn .55s cubic-bezier(.22,1,.36,1) both,
+    chevPulse 6s ease-in-out infinite;
+    animation-delay:calc(var(--i) * 110ms + 260ms), calc(var(--i) * 0.75s + 1.1s)}
+  @keyframes chevPulse{
+    0%,72%,100%{box-shadow:none}
+    12%{box-shadow:0 0 0 2px rgba(56,189,248,.35), 0 0 30px rgba(56,189,248,.18)}
+  }
+  .slide.active .fnode{animation:nodeIn .55s ease forwards,
+    nodePulse 6s ease-in-out infinite;
+    animation-delay:calc(var(--i) * 160ms + 250ms), calc(var(--i) * 0.55s + 1.1s)}
+  @keyframes nodePulse{
+    0%,74%,100%{filter:none}
+    12%{filter:drop-shadow(0 0 7px rgba(56,189,248,.55))}
+  }
+
+
+  /* ---------- side navigation ---------- */
+  .side-nav{
+    position:fixed;top:50%;transform:translateY(-50%);z-index:70;
+    width:46px;height:46px;border-radius:50%;
+    border:1px solid rgba(148,163,184,.28);
+    background:rgba(10,18,32,.62);color:#cfe0f5;
+    font-size:26px;line-height:1;cursor:pointer;
+    display:grid;place-items:center;
+    backdrop-filter:blur(6px);transition:.18s;
+  }
+  .side-nav:hover{background:rgba(56,189,248,.18);border-color:rgba(56,189,248,.55)}
+  .side-nav:disabled{opacity:.22;cursor:default}
+  #navBack{left:16px}
+  #navNext{right:16px}
+  @media (max-width:900px){.side-nav{width:38px;height:38px;font-size:22px}#navBack{left:8px}#navNext{right:8px}}
+
+  /* ---------- HUD ---------- */
+  #progress{position:fixed;left:0;top:0;height:3px;background:linear-gradient(90deg,var(--cyan),var(--green));
+    z-index:60;transition:width .35s ease;box-shadow:0 0 16px rgba(56,189,248,.6)}
+  #hud{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;justify-content:space-between;
+    align-items:center;padding:13px 26px;font-size:11px;letter-spacing:1.6px;color:#5f728e;text-transform:uppercase}
+  #dots{display:flex;gap:7px;align-items:center}
+  #dots button{width:7px;height:7px;border-radius:50%;border:none;background:#2a3a55;cursor:pointer;padding:0;transition:.2s}
+  #dots button.on{background:var(--cyan);width:20px;border-radius:999px;box-shadow:0 0 10px rgba(56,189,248,.7)}
+  #hint{display:flex;gap:16px}
+  #hint b{color:#93a4bf;font-weight:700}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="stage">
+
+  <!-- 1 TITLE -->
+  <section class="slide title-slide" data-title="Title">
+    <div class="title-wrap">
+      <div class="brand" data-anim style="--d:80">
+        <div class="brand-mark">Q</div>
+        <div class="brand-name">SCHOOL QUEUING SYSTEM</div>
+      </div>
+      <h1 class="title-h1" data-anim style="--d:180">No more lines.<br><span class="accent">Just fair, first-come, first-served.</span></h1>
+      <p class="title-sub" data-anim style="--d:320">A ticket-based queuing system for school offices — built with arrays and a strict <b class="green">FIFO</b> rule, for Documents and Tuition / Fees.</p>
+      <div class="title-meta" data-anim style="--d:440">
+        <span class="pill"><span class="dot"></span> Desktop App</span>
+        <span class="pill">Data Structure: 2D Arrays</span>
+        <span class="pill">Rule: First In, First Out</span>
+        <span class="pill">Student + Staff Panels</span>
+      </div>
+      <div class="ticket-rain" aria-hidden="true">
+        <div class="ticket">D001</div>
+        <div class="ticket">F014</div>
+        <div class="ticket">D002</div>
+        <div class="ticket">F015</div>
+        <div class="ticket">D003</div>
+      </div>
+    </div>
+    <div class="footer"><span>School Queuing System</span><span>Press → to begin</span></div>
+  </section>
+
+  <!-- 2 AGENDA -->
+  <section class="slide" data-title="Agenda">
+    <div class="slide-head">
+      <span class="kicker" data-anim>02 · Agenda</span>
+      <h2 data-anim style="--d:80">What we will cover</h2>
+    </div>
+    <div class="agenda">
+      <div class="agenda-item" data-anim style="--d:140"><span class="agenda-num">01</span><div><h3>Purpose of the study</h3><p>Why the system exists and what problem it solves.</p></div></div>
+      <div class="agenda-item" data-anim style="--d:200"><span class="agenda-num">02</span><div><h3>Benefits</h3><p>What students, staff, and the school gain.</p></div></div>
+      <div class="agenda-item" data-anim style="--d:260"><span class="agenda-num">03</span><div><h3>What is FIFO?</h3><p>The First In, First Out rule explained visually.</p></div></div>
+      <div class="agenda-item" data-anim style="--d:320"><span class="agenda-num">04</span><div><h3>FIFO in action</h3><p>A live demo: take a ticket, call next, complete.</p></div></div>
+      <div class="agenda-item" data-anim style="--d:380"><span class="agenda-num">05</span><div><h3>Flowcharts</h3><p>The student journey and the queue lifecycle.</p></div></div>
+      <div class="agenda-item" data-anim style="--d:440"><span class="agenda-num">06</span><div><h3>How the code works</h3><p>Arrays, functions, and the shared data file.</p></div></div>
+    </div>
+    <div class="footer"><span>School Queuing System</span><span>12 slides · ~8 minutes</span></div>
+  </section>
+
+  <!-- 3 PURPOSE -->
+  <section class="slide" data-title="Purpose of the Study">
+    <div class="slide-head">
+      <span class="kicker" data-anim>03 · Purpose</span>
+      <h2 data-anim style="--d:80">What is the purpose of the study?</h2>
+      <p class="lead" data-anim style="--d:160">To design and build a simple, fair queuing system that replaces physical lines in the Registrar and Cashier offices — so every student is served in the exact order their ticket was taken.</p>
+    </div>
+    <div class="purpose-grid">
+      <div class="card cyan purpose-card" data-anim style="--d:240">
+        <div class="badge">01</div>
+        <h3>Fairness</h3>
+        <p>Strict first-come, first-served. A later ticket can never jump ahead of an earlier one.</p>
+      </div>
+      <div class="card green purpose-card" data-anim style="--d:300">
+        <div class="badge g">02</div>
+        <h3>Order</h3>
+        <p>One number per student. Documents and Tuition / Fees are kept in separate queues.</p>
+      </div>
+      <div class="card amber purpose-card" data-anim style="--d:360">
+        <div class="badge a">03</div>
+        <h3>Visibility</h3>
+        <p>Students see their ticket, their place in line, and how many people are still ahead.</p>
+      </div>
+      <div class="card rose purpose-card" data-anim style="--d:420">
+        <div class="badge r">04</div>
+        <h3>Simplicity</h3>
+        <p>Built only with Programming Fundamentals: arrays, loops, functions, and selection.</p>
+      </div>
+    </div>
+    <div class="note" data-anim style="--d:500;margin-top:26px">
+      <b>In one sentence:</b> the study turns a chaotic walk-in line into a clear, numbered, first-come-first-served process that anyone can follow.
+    </div>
+    <div class="footer"><span>Purpose</span><span>03 / 12</span></div>
+  </section>
+
+  <!-- 4 BENEFITS -->
+  <section class="slide" data-title="Benefits">
+    <div class="slide-head">
+      <span class="kicker" data-anim>04 · Benefits</span>
+      <h2 data-anim style="--d:80">What are the benefits?</h2>
+      <p class="lead" data-anim style="--d:160">Everyone in the process gains something: students wait comfortably, staff work in order, and the school sees the real workload.</p>
+    </div>
+    <div class="grid4">
+      <div class="card benefit" data-anim style="--d:240">
+        <div class="badge">S</div>
+        <div class="metric">0 lines</div>
+        <h3>Students</h3>
+        <p>Take a ticket, sit down, and wait for the number. They know their position and how many people are ahead.</p>
+      </div>
+      <div class="card benefit" data-anim style="--d:310">
+        <div class="badge g">R</div>
+        <div class="metric">1 click</div>
+        <h3>Registrar</h3>
+        <p>“Call Next” always picks the oldest waiting ticket. Documents are handled in a clean, visible order.</p>
+      </div>
+      <div class="card benefit" data-anim style="--d:380">
+        <div class="badge a">C</div>
+        <div class="metric">2 queues</div>
+        <h3>Cashier</h3>
+        <p>Tuition and Fees have their own queue, so payment concerns never mix with document requests.</p>
+      </div>
+      <div class="card benefit" data-anim style="--d:450">
+        <div class="badge r">A</div>
+        <div class="metric">Less crowd</div>
+        <h3>School</h3>
+        <p>Fewer people crowding the hallway, and a clear record of how many tickets were issued and completed.</p>
+      </div>
+    </div>
+    <div class="footer"><span>Benefits</span><span>04 / 12</span></div>
+  </section>
+
+  <!-- 5 FIFO -->
+  <section class="slide" data-title="What is FIFO?">
+    <div class="slide-head">
+      <span class="kicker" data-anim>05 · The rule</span>
+      <h2 data-anim style="--d:80">What is FIFO — and how does it work?</h2>
+      <p class="lead" data-anim style="--d:160">FIFO means <b class="accent">First In, First Out</b>. The ticket that arrives first is the first one served — exactly like a line at the canteen, but without standing.</p>
+    </div>
+
+    <div class="belt-wrap" data-anim style="--d:240">
+      <span class="front-label">Front · served first</span>
+      <span class="rear-label">Rear · new tickets join here</span>
+      <div class="window-gate" aria-hidden="true"></div>
+      <div class="belt" aria-hidden="true">
+        <div class="tk serving">D001<small>NOW SERVING</small></div>
+        <div class="tk">D002<small>WAITING</small></div>
+        <div class="tk">D003<small>WAITING</small></div>
+        <div class="tk">D004<small>WAITING</small></div>
+        <div class="tk">D005<small>WAITING</small></div>
+        <div class="tk">D006<small>WAITING</small></div>
+        <div class="tk serving">D001<small>NOW SERVING</small></div>
+        <div class="tk">D002<small>WAITING</small></div>
+        <div class="tk">D003<small>WAITING</small></div>
+        <div class="tk">D004<small>WAITING</small></div>
+        <div class="tk">D005<small>WAITING</small></div>
+        <div class="tk">D006<small>WAITING</small></div>
+      </div>
+    </div>
+
+    <p class="small" data-anim style="--d:300">The front ticket leaves for the window. Every new ticket joins at the rear. Nobody can cut in between.</p>
+
+    <div class="fifo-rules">
+      <div class="rule" data-anim style="--d:360"><span class="dot" style="margin-top:7px"></span><span><b>Enqueue at the rear.</b> A new ticket is stored after the last one.</span></div>
+      <div class="rule" data-anim style="--d:420"><span class="dot" style="margin-top:7px;background:var(--green);box-shadow:0 0 12px var(--green)"></span><span><b>Dequeue at the front.</b> Only the oldest waiting ticket can be called.</span></div>
+      <div class="rule" data-anim style="--d:480"><span class="dot" style="margin-top:7px;background:var(--amber);box-shadow:0 0 12px var(--amber)"></span><span><b>No skipping.</b> A later number can never overtake an earlier one.</span></div>
+    </div>
+    <div class="footer"><span>FIFO</span><span>05 / 12</span></div>
+  </section>
+
+  <!-- 6 INTERACTIVE DEMO -->
+  <section class="slide" data-title="FIFO in Action">
+    <div class="slide-head">
+      <span class="kicker" data-anim>06 · FIFO in action</span>
+      <h2 data-anim style="--d:80">Try the queue yourself</h2>
+      <p class="lead" data-anim style="--d:140">Take tickets, call the next one, and complete a service. Watch how the array always serves the lowest waiting index first.</p>
+    </div>
+
+    <div class="demo">
+      <div class="demo-left">
+        <div class="now-serving" data-anim style="--d:200">
+          <div class="label">NOW SERVING · DOCUMENTS</div>
+          <div class="value" id="servingValue">—</div>
+          <div class="small" style="margin-top:6px"><span id="waitCount">0</span> waiting in line</div>
+        </div>
+        <div class="demo-controls" data-anim style="--d:260">
+          <button class="btn primary" id="btnTake">Take Ticket</button>
+          <button class="btn ok" id="btnCall">Call Next</button>
+          <button class="btn warn" id="btnDone">Complete</button>
+          <button class="btn ghost" id="btnReset">Reset</button>
+        </div>
+        <div class="demo-log" id="demoLog" data-anim style="--d:320">Queue is empty. Press <b>Take Ticket</b> to issue D001.</div>
+      </div>
+
+      <div class="demo-table" data-anim style="--d:240">
+        <div class="slot empty"><span class="idx">INDEX 0</span><span class="tid">—</span><span class="st">empty</span></div>
+        <div class="slot empty"><span class="idx">INDEX 1</span><span class="tid">—</span><span class="st">empty</span></div>
+        <div class="slot empty"><span class="idx">INDEX 2</span><span class="tid">—</span><span class="st">empty</span></div>
+        <div class="slot empty"><span class="idx">INDEX 3</span><span class="tid">—</span><span class="st">empty</span></div>
+        <div class="slot empty"><span class="idx">INDEX 4</span><span class="tid">—</span><span class="st">empty</span></div>
+        <div class="slot empty"><span class="idx">INDEX 5</span><span class="tid">—</span><span class="st">empty</span></div>
+        <p class="small" style="margin-top:8px">Array row 0 = <b>Documents</b>. Index 0 is the <b class="accent">front</b>; <b class="amber">totalIssued</b> is the rear.</p>
+      </div>
+    </div>
+    <div class="footer"><span>Interactive demo</span><span>06 / 12</span></div>
+  </section>
+
+  <!-- 7 STUDENT FLOWCHART -->
+  <section class="slide" data-title="Student Flowchart">
+    <div class="slide-head">
+      <span class="kicker" data-anim>07 · Flowchart</span>
+      <h2 data-anim style="--d:80">The student journey</h2>
+      <p class="lead" data-anim style="--d:140">Six simple steps from walking into the lobby to being served at the window.</p>
+    </div>
+
+    <div class="chevrons">
+      <div class="chev" style="--i:0"><span class="n">STEP 01</span><h3>Lobby</h3><p>The student opens the kiosk and sees the two services.</p></div>
+      <div class="chev" style="--i:1"><span class="n">STEP 02</span><h3>Choose service</h3><p>Documents or Tuition / Fees — one queue per service.</p></div>
+      <div class="chev" style="--i:2"><span class="n">STEP 03</span><h3>Confirm</h3><p>The system restates the choice before issuing a number.</p></div>
+      <div class="chev hot" style="--i:3"><span class="n">STEP 04</span><h3>Generate ticket</h3><p>A unique number like D001 is added at the rear of the queue.</p></div>
+      <div class="chev" style="--i:4"><span class="n">STEP 05</span><h3>Wait</h3><p>The receipt shows the number, people ahead, and estimated wait.</p></div>
+      <div class="chev" style="--i:5"><span class="n">STEP 06</span><h3>Served</h3><p>Staff call the front ticket; the student goes to the window.</p></div>
+    </div>
+
+    <div class="branch" data-anim style="--d:420">
+      <span class="pill"><span class="dot" style="background:var(--green);box-shadow:0 0 12px var(--green)"></span> After service: Back to Lobby</span>
+      <span class="pill"><span class="dot" style="background:var(--amber);box-shadow:0 0 12px var(--amber)"></span> Or: New Ticket</span>
+      <span class="line"></span>
+      <span class="small">Both choices return to the same lobby — no restart needed.</span>
+    </div>
+    <div class="footer"><span>Student flowchart</span><span>07 / 12</span></div>
+  </section>
+
+  <!-- 8 QUEUE LIFECYCLE -->
+  <section class="slide" data-title="Queue Lifecycle">
+    <div class="slide-head">
+      <span class="kicker" data-anim>08 · Algorithm</span>
+      <h2 data-anim style="--d:80">The queue lifecycle — FIFO in code</h2>
+      <p class="lead" data-anim style="--d:140">Every ticket moves through the same four states. The loop always returns to the front of the line.</p>
+    </div>
+
+    <div class="flow-wrap" data-anim style="--d:220">
+      <svg id="lifecycleSvg" viewBox="0 0 900 640" role="img" aria-label="Queue lifecycle flowchart">
+        <defs>
+          <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#93a4bf"/>
+          </marker>
+          <filter id="dotglow" x="-200%" y="-200%" width="400%" height="400%">
+            <feGaussianBlur stdDeviation="5" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+
+        <g class="fnode start" style="--i:0">
+          <rect x="60" y="20" width="260" height="56" rx="14"/>
+          <text class="lbl" x="190" y="46" text-anchor="middle">Student arrives</text>
+          <text class="sub" x="190" y="64" text-anchor="middle">START</text>
+        </g>
+        <g class="fnode" style="--i:1">
+          <rect x="60" y="116" width="260" height="56" rx="14"/>
+          <text class="lbl" x="190" y="142" text-anchor="middle">Take a ticket</text>
+          <text class="sub" x="190" y="160" text-anchor="middle">CHOOSE SERVICE</text>
+        </g>
+        <g class="fnode queue" style="--i:2">
+          <rect x="60" y="212" width="260" height="56" rx="14"/>
+          <text class="lbl" x="190" y="238" text-anchor="middle">Store at the REAR</text>
+          <text class="sub" x="190" y="256" text-anchor="middle">ID = D001, STATUS = WAITING</text>
+        </g>
+        <g class="fnode queue" style="--i:3">
+          <rect x="60" y="308" width="260" height="56" rx="14"/>
+          <text class="lbl" x="190" y="334" text-anchor="middle">Ticket waits in line</text>
+          <text class="sub" x="190" y="352" text-anchor="middle">ARRAY HOLDS THE ORDER</text>
+        </g>
+        <g class="fnode" style="--i:4">
+          <polygon points="190,400 330,460 190,520 50,460" fill="#101c32" stroke="rgba(56,189,248,.55)" stroke-width="1.6"/>
+          <text class="lbl" x="190" y="455" text-anchor="middle">Any</text>
+          <text class="lbl" x="190" y="475" text-anchor="middle">WAITING?</text>
+        </g>
+        <g class="fnode" style="--i:5">
+          <rect x="500" y="420" width="300" height="56" rx="14"/>
+          <text class="lbl" x="650" y="446" text-anchor="middle">Call Next at the FRONT</text>
+          <text class="sub" x="650" y="464" text-anchor="middle">LOWEST WAITING INDEX</text>
+        </g>
+        <g class="fnode serving" style="--i:6">
+          <rect x="500" y="320" width="300" height="56" rx="14"/>
+          <text class="lbl" x="650" y="346" text-anchor="middle">Mark as SERVING</text>
+          <text class="sub" x="650" y="364" text-anchor="middle">STATUS = SERVING</text>
+        </g>
+        <g class="fnode done" style="--i:7">
+          <rect x="500" y="220" width="300" height="56" rx="14"/>
+          <text class="lbl" x="650" y="246" text-anchor="middle">Complete the service</text>
+          <text class="sub" x="650" y="264" text-anchor="middle">STATUS = COMPLETED</text>
+        </g>
+        <g class="fnode start" style="--i:8">
+          <rect x="60" y="570" width="260" height="56" rx="14"/>
+          <text class="lbl" x="190" y="596" text-anchor="middle">No more waiting</text>
+          <text class="sub" x="190" y="614" text-anchor="middle">END</text>
+        </g>
+
+        <path class="fedge" d="M190 76 V116"/>
+        <path class="fedge" d="M190 172 V212"/>
+        <path class="fedge" d="M190 268 V308"/>
+        <path class="fedge" d="M190 364 V400"/>
+        <path class="fedge" d="M330 460 H500"/>
+        <path class="fedge" d="M650 420 V376"/>
+        <path class="fedge" d="M650 320 V276"/>
+        <path class="fedge dash" d="M500 248 H400 V336 H320"/>
+        <path class="fedge" d="M190 520 V570"/>
+
+        <text class="YesNo" x="398" y="448">YES</text>
+        <text class="YesNo" x="206" y="552">NO</text>
+        <text class="YesNo" x="412" y="300">next</text>
+        <text class="YesNo" x="412" y="316">ticket</text>
+        <circle r="6" fill="#22D3EE" opacity="0.95" filter="url(#dotglow)">
+          <animateMotion dur="9s" repeatCount="indefinite"
+            path="M190 48 L190 336 L190 460 L650 448 L650 348 L650 248 L860 248 L860 336 L320 336"/>
+        </circle>
+      </svg>
+    </div>
+    <div class="footer"><span>Queue lifecycle</span><span>08 / 12</span></div>
+  </section>
+
+  <!-- 9 ARCHITECTURE -->
+  <section class="slide" data-title="How the Desktop App Works">
+    <div class="slide-head">
+      <span class="kicker" data-anim>09 · Architecture</span>
+      <h2 data-anim style="--d:80">How the desktop app works</h2>
+      <p class="lead" data-anim style="--d:140">One process, three windows, and one shared queue in memory. A ticket created at the kiosk instantly appears in the control center and on the display.</p>
+    </div>
+
+    <div class="grid2 arch2">
+      <div class="card arch-card" data-anim style="--d:220">
+        <div class="row"><div class="badge">S</div><h3>Student Queue Kiosk</h3></div>
+        <p class="small">generateTicket()</p>
+        <ul>
+          <li>Choose Documents or Tuition / Fees</li>
+          <li>Writes the new ticket at the <b class="accent">REAR</b></li>
+          <li>Status starts as <b class="amber">WAITING</b></li>
+          <li>Prints the ticket with queue position</li>
+        </ul>
+      </div>
+
+      <div class="card file-card arch-card" data-anim style="--d:290">
+        <div class="row"><div class="badge a">E</div><h3>Queue engine</h3></div>
+        <p class="small">one process · shared memory</p>
+        <div class="file-lines">ticketId[2][100]<br>ticketStatus[2][100]<br>totalIssued[2]</div>
+        <p class="small">generateTicket · firstWaiting<br>adminCallNext · adminCompleteCurrent</p>
+        <div class="pill" style="margin-top:auto"><span class="dot" style="background:var(--amber);box-shadow:0 0 12px var(--amber)"></span> In-memory arrays</div>
+      </div>
+
+      <div class="card arch-card" data-anim style="--d:360">
+        <div class="row"><div class="badge g">C</div><h3>Queue Control Center</h3></div>
+        <p class="small">Registrar · Cashier</p>
+        <ul>
+          <li>Calls the next ticket at the <b class="green">FRONT</b></li>
+          <li>Marks the current ticket COMPLETED</li>
+          <li>Shows the live waiting list</li>
+          <li>Uses <b>adminCallNext</b> and <b>adminCompleteCurrent</b></li>
+        </ul>
+      </div>
+
+      <div class="card arch-card" data-anim style="--d:430">
+        <div class="row"><div class="badge" style="background:rgba(167,139,250,.14);color:var(--violet);border-color:rgba(167,139,250,.3)">D</div><h3>Now Serving Display</h3></div>
+        <p class="small">read-only public screen</p>
+        <ul>
+          <li>Reads the same arrays</li>
+          <li>Shows the serving ticket in green</li>
+          <li>Names the window to proceed to</li>
+          <li>Updates automatically when NEXT is pressed</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="row" data-anim style="--d:500;margin-top:20px;gap:12px;flex-wrap:wrap">
+      <span class="pill">One .exe</span>
+      <span class="pill">Shared memory</span>
+      <span class="pill">No database</span>
+      <span class="pill">No file bridge</span>
+      <span class="small" style="margin-left:auto">All three windows use the same in-memory arrays.</span>
+    </div>
+    <div class="footer"><span>Architecture</span><span>09 / 12</span></div>
+  </section>
+
+  <!-- 10 CODE FUNCTIONS -->
+  <section class="slide" data-title="Inside the Code">
+    <div class="slide-head">
+      <span class="kicker" data-anim>10 · The code</span>
+      <h2 data-anim style="--d:80">Three functions do the FIFO work</h2>
+      <p class="lead" data-anim style="--d:140">Add at the rear, serve the front, then mark it complete. The shared arrays update instantly for all three windows.</p>
+    </div>
+
+    <div class="grid3">
+      <div class="card code-card" data-anim style="--d:220">
+        <div class="code-head"><span class="fn">generateTicket()</span><span class="code-tag" style="background:rgba(56,189,248,.16);color:var(--cyan)">ENQUEUE</span></div>
+        <pre><span class="cm">// add a new ticket at the rear</span>
+<span class="kw">int</span> index = totalIssued[office];
+<span class="kw">int</span> number = index + <span class="num">1</span>;
+
+ticketId[office][index]
+    = makeTicketId(office, number);
+ticketStatus[office][index]
+    = <span class="str">"WAITING"</span>;
+totalIssued[office]++;</pre>
+        <p class="code-note">The index <b>totalIssued</b> is the first free slot — the rear of the line.</p>
+      </div>
+
+      <div class="card code-card" data-anim style="--d:300">
+        <div class="code-head"><span class="fn">adminCallNext()</span><span class="code-tag" style="background:rgba(52,211,153,.14);color:var(--green)">DEQUEUE</span></div>
+        <pre><span class="cm">// complete current, then serve the front</span>
+<span class="kw">int</span> current = servingIndex(office);
+<span class="kw">if</span> (current != -<span class="num">1</span>)
+    ticketStatus[office][current]
+        = <span class="str">"COMPLETED"</span>;
+
+<span class="kw">int</span> next = firstWaiting(office);
+ticketStatus[office][next]
+    = <span class="str">"SERVING"</span>;</pre>
+        <p class="code-note"><b>firstWaiting</b> scans from index 0 and returns the first WAITING ticket — that is the FIFO rule.</p>
+      </div>
+
+      <div class="card code-card" data-anim style="--d:380">
+        <div class="code-head"><span class="fn">adminCompleteCurrent()</span><span class="code-tag" style="background:rgba(167,139,250,.14);color:var(--violet)">FINISH</span></div>
+        <pre><span class="cm">// close the current service</span>
+<span class="kw">int</span> current = servingIndex(office);
+<span class="kw">if</span> (current == -<span class="num">1</span>) <span class="kw">return</span>;
+
+ticketStatus[office][current]
+    = <span class="str">"COMPLETED"</span>;</pre>
+        <p class="code-note">The ticket stays in the array for history, but it is no longer waiting and can never be called again.</p>
+      </div>
+    </div>
+    <div class="footer"><span>Core functions</span><span>10 / 12</span></div>
+  </section>
+
+  <!-- 11 ARRAYS -->
+  <section class="slide" data-title="Arrays Are the Queue">
+    <div class="slide-head">
+      <span class="kicker" data-anim>11 · Data structure</span>
+      <h2 data-anim style="--d:80">Why arrays? The queue is just a list</h2>
+      <p class="lead" data-anim style="--d:140">Two rows, one hundred slots each. The order of the array is the order of the line.</p>
+    </div>
+
+    <div class="array-wrap">
+      <div class="stack" data-anim style="--d:220">
+        <div class="rule"><span class="badge" style="width:30px;height:30px;font-size:12px">0</span><span><b>Row 0 = Documents.</b> Row 1 = Tuition / Fees. Each office has its own line.</span></div>
+        <div class="rule"><span class="badge g" style="width:30px;height:30px;font-size:12px">1</span><span><b>Index 0 is the front.</b> A new ticket is written at index <b>totalIssued</b>, the rear.</span></div>
+        <div class="rule"><span class="badge a" style="width:30px;height:30px;font-size:12px">2</span><span><b>Scan for the first WAITING.</b> That single rule guarantees FIFO — no sorting needed.</span></div>
+        <div class="rule"><span class="badge r" style="width:30px;height:30px;font-size:12px">3</span><span><b>Status is just text:</b> WAITING → SERVING → COMPLETED. Easy to read and debug.</span></div>
+      </div>
+
+      <div data-anim style="--d:320">
+        <div class="array-table">
+          <div class="array-row">
+            <div class="cell head">INDEX</div>
+            <div class="cell head">0 · FRONT</div><div class="cell head">1</div><div class="cell head">2</div>
+            <div class="cell head">3</div><div class="cell head">4</div><div class="cell head">5</div>
+          </div>
+          <div class="array-row">
+            <div class="cell rowlabel">DOCUMENTS</div>
+            <div class="cell s"><span class="tk">D001</span><span class="st">SERVING</span></div>
+            <div class="cell w"><span class="tk">D002</span><span class="st">WAITING</span></div>
+            <div class="cell w"><span class="tk">D003</span><span class="st">WAITING</span></div>
+            <div class="cell w"><span class="tk">D004</span><span class="st">WAITING</span></div>
+            <div class="cell empty"><span class="tk">—</span><span class="st">EMPTY</span></div>
+            <div class="cell empty"><span class="tk">—</span><span class="st">EMPTY</span></div>
+          </div>
+          <div class="array-row">
+            <div class="cell rowlabel">TUITION / FEES</div>
+            <div class="cell w"><span class="tk">F001</span><span class="st">WAITING</span></div>
+            <div class="cell w"><span class="tk">F002</span><span class="st">WAITING</span></div>
+            <div class="cell empty"><span class="tk">—</span><span class="st">EMPTY</span></div>
+            <div class="cell empty"><span class="tk">—</span><span class="st">EMPTY</span></div>
+            <div class="cell empty"><span class="tk">—</span><span class="st">EMPTY</span></div>
+            <div class="cell empty"><span class="tk">—</span><span class="st">EMPTY</span></div>
+          </div>
+        </div>
+        <div class="ptr"><span>FRONT = index 0</span><span class="r">totalIssued = 4 → next free slot</span></div>
+      </div>
+    </div>
+    <div class="footer"><span>Arrays</span><span>11 / 12</span></div>
+  </section>
+
+  <!-- 12 Q&A -->
+  <section class="slide" data-title="Conclusion and Q&A">
+    <div class="slide-head">
+      <span class="kicker" data-anim>12 · Conclusion</span>
+      <h2 data-anim style="--d:80">Fair, ordered, and simple.</h2>
+      <p class="lead" data-anim style="--d:140">The system replaces the physical line with a numbered FIFO queue — and the code is small enough to explain line by line.</p>
+    </div>
+
+    <div class="qa-grid">
+      <button class="card qa-q" data-anim style="--d:220" onclick="goTo(2)">
+        <div class="qmark">?</div>
+        <div><h3>What is the purpose of the study?</h3><p>Jump to slide 3 →</p></div>
+      </button>
+      <button class="card qa-q" data-anim style="--d:280" onclick="goTo(3)">
+        <div class="qmark">?</div>
+        <div><h3>What are the benefits?</h3><p>Jump to slide 4 →</p></div>
+      </button>
+      <button class="card qa-q" data-anim style="--d:340" onclick="goTo(9)">
+        <div class="qmark">?</div>
+        <div><h3>How does the code work?</h3><p>Jump to slide 10 →</p></div>
+      </button>
+    </div>
+
+    <div class="row" data-anim style="--d:420;margin-top:34px;gap:12px">
+      <span class="pill"><span class="dot"></span> First In, First Out</span>
+      <span class="pill"><span class="dot" style="background:var(--green);box-shadow:0 0 12px var(--green)"></span> Two offices, two queues</span>
+      <span class="pill"><span class="dot" style="background:var(--amber);box-shadow:0 0 12px var(--amber)"></span> Arrays only</span>
+      <span class="pill"><span class="dot" style="background:var(--violet);box-shadow:0 0 12px var(--violet)"></span> Student + Staff panels</span>
+    </div>
+
+    <div style="margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between" data-anim>
+      <div>
+        <div class="small" style="letter-spacing:3px;text-transform:uppercase;margin-bottom:8px">Thank you</div>
+        <h1 style="font-size:54px">Questions?</h1>
+      </div>
+      <div class="pill" style="padding:12px 18px">School Queuing System · Desktop Edition</div>
+    </div>
+    <div class="footer"><span>Q&amp;A</span><span>12 / 12</span></div>
+  </section>
+
+</div><!-- /stage -->
+
+<button id="navBack" class="side-nav" type="button" aria-label="Previous slide">‹</button>
+<button id="navNext" class="side-nav" type="button" aria-label="Next slide">›</button>
+
+<div id="hud">
+  <div id="dots"></div>
+  <div id="hint">
+    <span><b>←</b> <b>→</b> navigate</span>
+    <span><b>F</b> fullscreen</span>
+    <span id="counter">1 / 12</span>
+  </div>
+</div>
+
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slides.length;
+  var current = 0;
+  var dots = document.getElementById('dots');
+  var progress = document.getElementById('progress');
+  var counter = document.getElementById('counter');
+
+  slides.forEach(function(s, i){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Go to slide ' + (i + 1));
+    b.addEventListener('click', function(){ goTo(i); });
+    dots.appendChild(b);
+  });
+  var dotEls = Array.prototype.slice.call(dots.children);
+
+  window.goTo = function(n, push){
+    if (n < 0) n = 0;
+    if (n > total - 1) n = total - 1;
+    slides.forEach(function(s, i){
+      s.classList.toggle('active', i === n);
+      s.classList.toggle('prev', i < n);
+    });
+    dotEls.forEach(function(d, i){ d.classList.toggle('on', i === n); });
+    current = n;
+    if (n === 7) {
+      var svg = document.getElementById('lifecycleSvg');
+      if (svg && svg.setCurrentTime) {
+        try { svg.setCurrentTime(0); } catch (err) {}
+      }
+    }
+    progress.style.width = ((n + 1) / total * 100) + '%';
+    counter.textContent = (n + 1) + ' / ' + total;
+    var back = document.getElementById('navBack');
+    var next = document.getElementById('navNext');
+    if (back) back.disabled = (n === 0);
+    if (next) next.disabled = (n === total - 1);
+
+    if (push !== false) {
+      if (history.pushState) history.pushState({ slide: n }, '', '#' + (n + 1));
+      else location.hash = (n + 1);
+    }
+  };
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+      e.preventDefault(); window.goTo(current + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault(); window.goTo(current - 1);
+    } else if (e.key === 'Home') {
+      e.preventDefault(); window.goTo(0);
+    } else if (e.key === 'End') {
+      e.preventDefault(); window.goTo(total - 1);
+    } else if (e.key === 'f' || e.key === 'F') {
+      if (!document.fullscreenElement) {
+        if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+      } else if (document.exitFullscreen) {
+        document.exitFullscreen();
+      }
+    }
+  });
+
+  function fit(){
+    var s = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
+    document.documentElement.style.setProperty('--scale', s);
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  function fromHash(){
+    var n = parseInt((location.hash || '').replace('#', ''), 10);
+    window.goTo(isNaN(n) ? 0 : n - 1, false);
+  }
+  window.addEventListener('popstate', fromHash);
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+
+  var navBack = document.getElementById('navBack');
+  var navNext = document.getElementById('navNext');
+  if (navBack) navBack.addEventListener('click', function (e) {
+    e.stopPropagation();
+    window.goTo(current - 1);
+  });
+  if (navNext) navNext.addEventListener('click', function (e) {
+    e.stopPropagation();
+    window.goTo(current + 1);
+  });
+
+  // Click the left or right edge of the screen to move.
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('button, a, input, #hud, .demo, .qa-q')) return;
+    if (e.clientX < window.innerWidth * 0.12) {
+      window.goTo(current - 1);
+    } else if (e.clientX > window.innerWidth * 0.88) {
+      window.goTo(current + 1);
+    }
+  });
+
+  /* ---------- interactive FIFO demo ---------- */
+  var demo = { slots: [], next: 1 };
+  var slotEls = Array.prototype.slice.call(document.querySelectorAll('.demo-table .slot'));
+  var servingValue = document.getElementById('servingValue');
+  var waitCount = document.getElementById('waitCount');
+  var demoLog = document.getElementById('demoLog');
+  var btnTake = document.getElementById('btnTake');
+  var btnCall = document.getElementById('btnCall');
+  var btnDone = document.getElementById('btnDone');
+  var btnReset = document.getElementById('btnReset');
+
+  function log(msg){ demoLog.innerHTML = msg; }
+
+  function renderDemo(){
+    var serving = null;
+    var waiting = 0;
+    var front = -1;
+
+    demo.slots.forEach(function(t, idx){
+      if (t.status === 'SERVING') serving = t;
+      if (t.status === 'WAITING') {
+        waiting++;
+        if (front === -1) front = idx;
+      }
+    });
+
+    slotEls.forEach(function(el, i){
+      var t = demo.slots[i];
+      if (!t) {
+        el.className = 'slot empty';
+        el.innerHTML = '<span class="idx">INDEX ' + i + '</span><span class="tid">—</span><span class="st">empty</span>';
+      } else {
+        el.className = 'slot ' + t.status.toLowerCase();
+        var tag = (i === front) ? '<span class="front-tag">FRONT</span>' : '';
+        el.innerHTML = '<span class="idx">INDEX ' + i + '</span><span class="tid">' + t.id + tag +
+                       '</span><span class="st">' + t.status + '</span>';
+      }
+    });
+
+    servingValue.textContent = serving ? serving.id : '—';
+    waitCount.textContent = waiting;
+    btnTake.disabled = demo.slots.length >= 6;
+    btnCall.disabled = waiting === 0;
+    btnDone.disabled = !serving;
+  }
+
+  btnTake.addEventListener('click', function(){
+    if (demo.slots.length >= 6) return;
+    var id = 'D' + String(demo.next).padStart(3, '0');
+    demo.next++;
+    demo.slots.push({ id: id, status: 'WAITING' });
+    log('<b>' + id + '</b> joined at the REAR — index ' + (demo.slots.length - 1) + '.');
+    renderDemo();
+  });
+
+  btnCall.addEventListener('click', function(){
+    var currentServing = null;
+    demo.slots.forEach(function(t){ if (t.status === 'SERVING') currentServing = t; });
+    if (currentServing) currentServing.status = 'COMPLETED';
+
+    var index = -1;
+    for (var i = 0; i < demo.slots.length; i++) {
+      if (demo.slots[i].status === 'WAITING') { index = i; break; }
+    }
+    if (index < 0) return;
+
+    demo.slots[index].status = 'SERVING';
+    log('Called <b>' + demo.slots[index].id + '</b> from the FRONT (index ' + index + ').' +
+        (currentServing ? ' ' + currentServing.id + ' is now COMPLETED.' : ''));
+    renderDemo();
+  });
+
+  btnDone.addEventListener('click', function(){
+    var serving = null;
+    demo.slots.forEach(function(t){ if (t.status === 'SERVING') serving = t; });
+    if (!serving) return;
+    serving.status = 'COMPLETED';
+    log('<b>' + serving.id + '</b> is COMPLETED. The ticket stays in the array for history.');
+    renderDemo();
+  });
+
+  btnReset.addEventListener('click', function(){
+    demo.slots = [];
+    demo.next = 1;
+    log('Queue is empty. Press <b>Take Ticket</b> to issue D001.');
+    renderDemo();
+  });
+
+  renderDemo();
+})();
+</script>
+</body>
+</html>
